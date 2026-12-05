@@ -1,0 +1,41 @@
+name: Build APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      # Create a fresh Android project, then put our code inside it
+      - name: Create Android project
+        run: flutter create --platforms=android --project-name habit_tracker app_tmp
+
+      - name: Copy our code
+        run: |
+          cp lib/main.dart app_tmp/lib/main.dart
+          cp pubspec.yaml app_tmp/pubspec.yaml
+
+      - name: Build APK
+        working-directory: app_tmp
+        run: |
+          flutter pub get
+          flutter build apk --release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: habit-tracker-apk
+          path: app_tmp/build/app/outputs/flutter-apk/app-release.apk
